@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05061a">
+<title>Fireworks Controller</title>
+<style>
+:root{--bg:#05061a;--card:rgba(18,20,48,.72);--line:rgba(255,255,255,.09);--txt:#eef0ff;--dim:#8d93c4;--red:#ff3b4e;--gold:#ffc857;--cyan:#4fd8ff;--green:#3dffa8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100%}
+body{overflow-x:hidden;padding:env(safe-area-inset-top) 14px calc(18px + env(safe-area-inset-bottom))}
+#sky{position:fixed;inset:0;z-index:-2;background:radial-gradient(120% 70% at 50% 110%,#2a1248 0%,#120c33 35%,#07081f 65%,#03040f 100%)}
+#stars,#fx{position:fixed;inset:0;z-index:-1;pointer-events:none}
+#fx{z-index:50}
+.wrap{max-width:460px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 2px 8px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:21px;background:linear-gradient(145deg,#ff5f6d,#c81d77 60%,#5b2be0);box-shadow:0 0 22px rgba(255,80,120,.45)}
+.brand h1{font-size:19px;margin:0;letter-spacing:.4px;font-weight:800}
+.brand small{display:block;color:var(--dim);font-size:11px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase}
+.iconbtn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:19px;display:grid;place-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.sig{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 14px;margin-bottom:10px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:26px;width:34px}
+.bars i{flex:1;border-radius:2px;background:rgba(255,255,255,.13);transition:background .3s,box-shadow .3s}
+.bars i:nth-child(1){height:30%}.bars i:nth-child(2){height:48%}.bars i:nth-child(3){height:66%}.bars i:nth-child(4){height:83%}.bars i:nth-child(5){height:100%}
+.bars i.on{background:linear-gradient(180deg,#7dffe0,#3dffa8);box-shadow:0 0 8px rgba(61,255,168,.7);animation:barpulse 2.2s ease-in-out infinite}
+.bars.mid i.on{background:linear-gradient(180deg,#ffe08a,#ffc857);box-shadow:0 0 8px rgba(255,200,87,.7)}
+.bars.low i.on{background:linear-gradient(180deg,#ff8a8a,#ff3b4e);box-shadow:0 0 8px rgba(255,59,78,.7)}
+.bars i.on:nth-child(2){animation-delay:.15s}.bars i.on:nth-child(3){animation-delay:.3s}.bars i.on:nth-child(4){animation-delay:.45s}.bars i.on:nth-child(5){animation-delay:.6s}
+@keyframes barpulse{0%,100%{opacity:1}50%{opacity:.55}}
+.sig .main{font-weight:700;font-size:15px}
+.sig .sub{color:var(--dim);font-size:11.5px;margin-top:2px}
+.sig .right{text-align:right;color:var(--dim);font-size:11.5px;line-height:1.5}
+.sig .right b{color:var(--txt);font-weight:700}
+.pill{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.8px;border:1px solid var(--line)}
+.pill.sta{color:var(--green);border-color:rgba(61,255,168,.4)}
+.pill.ap{color:var(--cyan);border-color:rgba(79,216,255,.4)}
+.master{position:relative;padding:12px 16px 12px;text-align:center;overflow:hidden;transition:box-shadow .4s,border-color .4s}
+.master.armed{border-color:rgba(255,59,78,.6);box-shadow:0 0 0 1px rgba(255,59,78,.35),0 0 50px rgba(255,40,70,.35),inset 0 0 40px rgba(255,40,70,.12);animation:armedglow 1.6s ease-in-out infinite}
+@keyframes armedglow{0%,100%{box-shadow:0 0 0 1px rgba(255,59,78,.35),0 0 40px rgba(255,40,70,.3),inset 0 0 40px rgba(255,40,70,.1)}50%{box-shadow:0 0 0 1px rgba(255,59,78,.6),0 0 70px rgba(255,40,70,.55),inset 0 0 50px rgba(255,40,70,.2)}}
+.statechip{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:1.6px;background:rgba(61,255,168,.1);color:var(--green);border:1px solid rgba(61,255,168,.35)}
+.statechip .dot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.master.armed .statechip{background:rgba(255,59,78,.15);color:#ff6b7a;border-color:rgba(255,59,78,.55)}
+.master.armed .statechip .dot{animation:blink .8s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.armwrap{position:relative;width:150px;height:150px;margin:8px auto 4px}
+.armwrap svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.armwrap .track{fill:none;stroke:rgba(255,255,255,.08);stroke-width:8}
+.armwrap .prog{fill:none;stroke:url(#pg);stroke-width:8;stroke-linecap:round;stroke-dasharray:540.4;stroke-dashoffset:540.4;transition:stroke-dashoffset .1s linear}
+.armbtn{position:absolute;inset:13px;border-radius:50%;border:none;color:#fff;font-weight:900;letter-spacing:1.5px;font-size:20px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;
+ background:radial-gradient(circle at 35% 30%,#4a5296,#232858 55%,#14173a);box-shadow:inset 0 -8px 18px rgba(0,0,0,.45),inset 0 4px 10px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.5);transition:transform .1s,background .3s}
+.armbtn small{display:block;font-size:10.5px;letter-spacing:1.2px;font-weight:700;opacity:.75;margin-top:4px}
+.armbtn:active{transform:scale(.97)}
+.master.armed .armbtn{background:radial-gradient(circle at 35% 30%,#ff7a86,#e01e3c 55%,#7a0a22);box-shadow:inset 0 -8px 18px rgba(0,0,0,.35),inset 0 4px 10px rgba(255,255,255,.25),0 0 40px rgba(255,40,70,.75)}
+.countdown{color:var(--dim);font-size:12.5px;min-height:18px}
+.countdown b{color:var(--gold);font-variant-numeric:tabular-nums}
+.disarm{margin-top:10px;width:100%;padding:14px;border-radius:16px;border:none;font-size:20px;font-weight:900;letter-spacing:3px;color:#fff;cursor:pointer;
+ background:linear-gradient(180deg,#ff4d5e,#c1121f);box-shadow:0 6px 0 #7a0a14,0 12px 26px rgba(193,18,31,.45);transition:transform .08s,box-shadow .08s}
+.disarm:active{transform:translateY(4px);box-shadow:0 2px 0 #7a0a14,0 6px 14px rgba(193,18,31,.45)}
+.sect{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 8px}
+.sect h2{font-size:12px;letter-spacing:2px;color:var(--dim);margin:0;text-transform:uppercase}
+.sect button{background:none;border:1px solid var(--line);color:var(--dim);border-radius:99px;padding:5px 11px;font-size:11.5px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.ch{position:relative;height:70px;border-radius:18px;border:1px solid var(--line);overflow:hidden;cursor:pointer;color:var(--txt);text-align:left;padding:12px 14px;
+ background:linear-gradient(160deg,rgba(40,44,92,.85),rgba(18,20,48,.9));transition:transform .1s,filter .3s,opacity .3s,box-shadow .3s;user-select:none;-webkit-user-select:none}
+.ch:active{transform:scale(.97)}
+.ch .n{font-size:25px;font-weight:900;line-height:1}
+.ch .lbl{position:absolute;left:14px;bottom:8px;font-size:11px;letter-spacing:1.4px;font-weight:800;color:var(--dim)}
+.ch .gpio{position:absolute;right:12px;top:12px;font-size:10px;color:var(--dim);font-weight:700}
+.ch.locked{opacity:.42;filter:grayscale(.8);cursor:not-allowed}
+.ch.locked .lbl:after{content:" 🔒"}
+.ch.ready{border-color:rgba(255,200,87,.35);box-shadow:inset 0 0 24px rgba(255,200,87,.06)}
+.ch.ready .lbl{color:var(--gold)}
+.ch.firing{background:linear-gradient(160deg,#ffb347,#ff5e3a 60%,#d4145a);border-color:#ffd27a;box-shadow:0 0 34px rgba(255,120,50,.8);animation:shake .12s linear infinite}
+.ch.firing .lbl,.ch.firing .gpio{color:#fff}
+@keyframes shake{0%{transform:translate(0,0)}25%{transform:translate(1px,-1px)}50%{transform:translate(-1px,1px)}75%{transform:translate(1px,1px)}}
+.ch.fired{background:linear-gradient(160deg,rgba(50,40,70,.8),rgba(22,18,40,.9))}
+.ch .badge{position:absolute;right:10px;bottom:8px;display:none;padding:3px 8px;border-radius:99px;font-size:10px;font-weight:900;letter-spacing:1px;background:rgba(255,200,87,.16);color:var(--gold);border:1px solid rgba(255,200,87,.45)}
+.ch.fired .badge{display:block}
+.ch.confirm{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,200,87,.5),0 0 26px rgba(255,200,87,.35)}
+.ch.confirm .lbl{color:var(--gold)}
+.foot{margin-top:10px;text-align:center;color:var(--dim);font-size:11px;line-height:1.6}
+.offline{position:fixed;left:50%;transform:translateX(-50%);top:8px;background:#c1121f;color:#fff;padding:6px 14px;border-radius:99px;font-size:12px;font-weight:800;display:none;z-index:60}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:rgba(20,22,52,.95);border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-size:13px;font-weight:700;opacity:0;transition:.25s;z-index:70;max-width:90%;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{border-color:rgba(255,59,78,.6);color:#ff9aa4}
+.sheet{position:fixed;inset:0;background:rgba(2,3,12,.7);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center;z-index:80}
+.sheet.open{display:flex}
+.sheet .panel{width:100%;max-width:460px;background:linear-gradient(180deg,#161940,#0b0d26);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet h3{margin:0 0 4px;font-size:17px}
+.sheet p{margin:0 0 14px;color:var(--dim);font-size:12.5px}
+.sheet .row{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
+.sheet .val{font-size:26px;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#ffc857}
+.btns{display:flex;gap:10px;margin-top:16px}
+.btns button{flex:1;padding:13px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);font-weight:800;font-size:14px}
+.btns button.primary{background:linear-gradient(180deg,#ffd27a,#f0a020);color:#2a1a00;border:none}
+.pinpanel{align-self:center;border-radius:24px!important;margin:0 14px;width:calc(100% - 28px)!important;text-align:center}
+.dots{display:flex;gap:14px;justify-content:center;margin:14px 0 16px}
+.dots i{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.3);transition:.15s}
+.dots i.f{background:var(--gold);border-color:var(--gold);box-shadow:0 0 12px rgba(255,200,87,.8)}
+.dots.bad{animation:nope .35s}
+.dots.bad i{border-color:var(--red)}
+@keyframes nope{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys button{height:58px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);font-size:24px;font-weight:700}
+.keys button:active{background:rgba(255,200,87,.25)}
+.keys button.alt{font-size:15px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="sky"></div><canvas id="stars"></canvas><canvas id="fx"></canvas>
+<div class="offline" id="offline">⚠ Controller unreachable</div>
+<div class="wrap">
+ <header>
+  <div class="brand"><div class="logo">🎆</div><div><h1>Fireworks</h1><small>Igniter Controller</small></div></div>
+  <button class="iconbtn" id="gear" aria-label="Settings">⚙</button>
+ </header>
+
+ <div class="card sig">
+  <div class="bars" id="bars"><i></i><i></i><i></i><i></i><i></i></div>
+  <div><div class="main" id="sigmain">—</div><div class="sub" id="sigsub">connecting…</div></div>
+  <div class="right"><span class="pill" id="mode">—</span><br>up <b id="up">—</b></div>
+ </div>
+
+ <div class="card master" id="master">
+  <div class="statechip" id="chip"><span class="dot"></span><span id="chiptext">DISARMED · SAFE</span></div>
+  <div class="armwrap">
+   <svg viewBox="0 0 190 190"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff3b4e"/></linearGradient></defs>
+    <circle class="track" cx="95" cy="95" r="86"/><circle class="prog" id="prog" cx="95" cy="95" r="86"/></svg>
+   <button class="armbtn" id="armbtn">ARM<small id="armhint">HOLD 2 s</small></button>
+  </div>
+  <div class="countdown" id="countdown">Master relay open · all channels locked</div>
+  <button class="disarm" id="disarm">■ DISARM</button>
+ </div>
+
+ <div class="sect"><h2>Igniter Channels</h2><button id="resetfired">Reset fired</button></div>
+ <div class="grid" id="grid"></div>
+
+ <div class="foot" id="foot">Fireworks-Ctrl · fireworks.local</div>
+</div>
+
+<div class="sheet" id="pin"><div class="panel pinpanel">
+ <h3>Enter ARM PIN</h3><p>Master relay closes only after the PIN and a 2-second hold.</p>
+ <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+ <div class="keys" id="keys">
+  <button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button>
+  <button class="alt" data-k="cancel">Cancel</button><button>0</button><button class="alt" data-k="del">⌫</button>
+ </div>
+</div></div>
+
+<div class="sheet" id="settings"><div class="panel">
+ <h3>Settings</h3><p>Each fire is a timed pulse that switches itself off.</p>
+ <div class="row"><span>Pulse length</span><span class="val" id="pulseval">1500 ms</span></div>
+ <input type="range" id="pulse" min="200" max="5000" step="100" value="1500">
+ <div class="row" style="color:var(--dim);font-size:11px"><span>200 ms</span><span>5000 ms</span></div>
+ <div class="btns"><button id="setclose">Cancel</button><button class="primary" id="setsave">Save</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var NCH=10, GPIO=[16,17,18,19,21,22,23,25,27,32];
+var S=null, online=false, fails=0, pin="", pinOk=false, confirmCh=0, confirmT=0, holdT=null, holdStart=0, lastFiredMask=0;
+var CIRC=2*Math.PI*86;
+
+// stars
+var sc=$("stars"),sx=sc.getContext("2d"),stars=[];
+function sizeStars(){sc.width=innerWidth;sc.height=innerHeight;stars=[];for(var i=0;i<90;i++)stars.push({x:Math.random()*sc.width,y:Math.random()*sc.height,r:Math.random()*1.3+.3,p:Math.random()*6.28,s:Math.random()*.02+.005})}
+sizeStars();addEventListener("resize",sizeStars);
+(function tw(t){sx.clearRect(0,0,sc.width,sc.height);for(var i=0;i<stars.length;i++){var s=stars[i];sx.globalAlpha=.35+.65*Math.abs(Math.sin(s.p+t*s.s));sx.fillStyle="#fff";sx.beginPath();sx.arc(s.x,s.y,s.r,0,6.29);sx.fill()}sx.globalAlpha=1;requestAnimationFrame(tw)})(0);
+
+// firework bursts
+var fc=$("fx"),fx=fc.getContext("2d"),parts=[];
+function sizeFx(){fc.width=innerWidth*devicePixelRatio;fc.height=innerHeight*devicePixelRatio;fx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+sizeFx();addEventListener("resize",sizeFx);
+var COLORS=["#ffd27a","#ff5e7a","#4fd8ff","#3dffa8","#c792ff","#ffffff","#ff9f43"];
+function burst(x,y){var c=COLORS[Math.floor(Math.random()*COLORS.length)],c2=COLORS[Math.floor(Math.random()*COLORS.length)];
+ for(var i=0;i<70;i++){var a=Math.random()*6.283,v=1.5+Math.random()*5.5;parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c:i%3?c:c2,r:Math.random()*2+1.2})}
+ for(var j=0;j<18;j++){var a2=Math.random()*6.283,v2=Math.random()*2;parts.push({x:x,y:y,vx:Math.cos(a2)*v2,vy:Math.sin(a2)*v2,l:1,c:"#fff",r:1})}
+ if(!running){running=true;requestAnimationFrame(step)}}
+var running=false;
+function step(){fx.clearRect(0,0,innerWidth,innerHeight);for(var i=parts.length-1;i>=0;i--){var p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.vx*=.985;p.vy*=.985;p.l-=.014;if(p.l<=0){parts.splice(i,1);continue}
+ fx.globalAlpha=p.l;fx.fillStyle=p.c;fx.shadowBlur=8;fx.shadowColor=p.c;fx.beginPath();fx.arc(p.x,p.y,p.r*p.l+.4,0,6.29);fx.fill()}
+ fx.globalAlpha=1;fx.shadowBlur=0;if(parts.length)requestAnimationFrame(step);else running=false}
+
+// channels
+var grid=$("grid");
+for(var i=1;i<=NCH;i++){(function(n){var b=document.createElement("button");b.className="ch locked";b.id="ch"+n;
+ b.innerHTML='<div class="n">'+n+'</div><div class="gpio">GPIO '+GPIO[n-1]+'</div><div class="lbl">CH '+n+'</div><span class="badge">FIRED</span>';
+ b.addEventListener("click",function(){fire(n,b)});grid.appendChild(b)})(i)}
+
+function toast(m,err){var t=$("toast");t.textContent=m;t.className="toast show"+(err?" err":"");clearTimeout(t._t);t._t=setTimeout(function(){t.className="toast"},2200)}
+function fmtUp(s){s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),ss=s%60;return (h?h+"h ":"")+(h||m?m+"m ":"")+ss+"s"}
+function api(path,method){return fetch(path,{method:method||"GET",cache:"no-store"}).then(function(r){return r.json().then(function(j){j._status=r.status;return j})})}
+
+function render(s){
+ S=s;
+ var armed=!!s.armed;
+ $("master").className="card master"+(armed?" armed":"");
+ $("chiptext").textContent=armed?(s.firing?"ARMED · FIRING CH "+s.firing:"ARMED · MASTER CLOSED"):"DISARMED · SAFE";
+ $("armbtn").firstChild.nodeValue=armed?"ARMED":"ARM";
+ $("armhint").textContent=armed?"MASTER RELAY ON":"HOLD 2 s";
+ if(armed){var left=s.disarm_in_s;$("countdown").innerHTML='Auto-disarm in <b>'+Math.floor(left/60)+':'+("0"+(left%60)).slice(-2)+'</b> · link timeout '+s.hb_timeout_s+' s'}
+ else{$("countdown").textContent="Master relay open · all channels locked";pinOk=false}
+ // signal
+ var bars=$("bars").children, n, cls="";
+ if(s.sta_connected){var r=s.rssi;n=r>=-55?5:r>=-65?4:r>=-72?3:r>=-80?2:1;$("sigmain").textContent=r+" dBm";$("sigsub").textContent=s.ssid+" · "+s.sta_ip;$("mode").textContent="STA + AP";$("mode").className="pill sta"}
+ else{n=Math.min(5,s.ap_clients);$("sigmain").textContent=s.ap_clients+" AP client"+(s.ap_clients==1?"":"s");$("sigsub").textContent="Fireworks-Ctrl · 192.168.4.1";$("mode").textContent="AP ONLY";$("mode").className="pill ap"}
+ cls=n>=4?"":n>=2?"mid":"low";$("bars").className="bars "+cls;
+ for(var i=0;i<5;i++)bars[i].className=i<n?"on":"";
+ $("up").textContent=fmtUp(s.uptime_s);
+ for(var c=1;c<=NCH;c++){var el=$("ch"+c),ch=s.channels[c-1],lbl=el.querySelector(".lbl");
+  var k="ch";
+  if(!armed){k+=" locked";lbl.textContent="CH "+c}
+  else if(ch.on){k+=" firing";lbl.textContent="FIRING"}
+  else{k+=" ready";lbl.textContent="TAP TO FIRE"}
+  if(ch.fired)k+=" fired";
+  if(confirmCh==c){k+=" confirm";lbl.textContent="TAP AGAIN TO RE-FIRE"}
+  el.className=k;
+  if(ch.fired && !(lastFiredMask&(1<<c)) && armed){}
+ }
+ lastFiredMask=s.channels.reduce(function(m,ch,i){return m|(ch.fired?(1<<(i+1)):0)},0);
+ if(document.activeElement!==$("pulse") && !$("settings").classList.contains("open")){$("pulse").value=s.pulse_ms;$("pulseval").textContent=s.pulse_ms+" ms"}
+ $("foot").textContent="fw "+s.fw+" · pulse "+s.pulse_ms+" ms · "+(s.sta_connected?"fireworks.local · "+s.sta_ip:"Fireworks-Ctrl · 192.168.4.1");
+}
+
+function poll(){api("/api/state").then(function(s){fails=0;online=true;$("offline").style.display="none";render(s)}).catch(function(){fails++;if(fails>=3){online=false;$("offline").style.display="block"}}).then(function(){setTimeout(poll,500)})}
+poll();
+
+function fire(n,el){
+ if(!S||!S.armed){toast("Disarmed — arm the master first",true);return}
+ if(S.firing){toast("Channel "+S.firing+" is still firing",true);return}
+ var ch=S.channels[n-1], q="/api/fire?ch="+n;
+ if(ch.fired){
+  if(confirmCh!=n){confirmCh=n;clearTimeout(confirmT);confirmT=setTimeout(function(){confirmCh=0;if(S)render(S)},3000);render(S);toast("CH "+n+" already fired — tap again to confirm");return}
+  q+="&confirm=1";confirmCh=0;
+ }
+ var r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2);
+ api(q,"POST").then(function(j){if(!j.ok)toast(j.error||"Fire rejected",true);else toast("🔥 CH "+n+" fired");if(j.state)render(j.state)}).catch(function(){toast("No connection",true)});
+}
+
+// PIN pad
+function showPin(){pin="";drawDots();$("pin").classList.add("open")}
+function drawDots(){var d=$("dots").children;for(var i=0;i<4;i++)d[i].className=i<pin.length?"f":""}
+$("keys").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var k=b.dataset.k||b.textContent;
+ if(k=="cancel"){$("pin").classList.remove("open");return}
+ if(k=="del"){pin=pin.slice(0,-1);drawDots();return}
+ if(pin.length<4){pin+=k;drawDots()}
+ if(pin.length==4){var p=pin;api("/api/pin?pin="+encodeURIComponent(p),"POST").then(function(j){if(j.ok){pinOk=true;window._pin=p;$("pin").classList.remove("open");toast("PIN accepted — hold ARM for 2 s")}
+  else{var d=$("dots");d.classList.add("bad");setTimeout(function(){d.classList.remove("bad");pin="";drawDots()},400);toast("Wrong PIN",true)}}).catch(function(){toast("No connection",true)})}
+});
+
+// hold to arm
+var prog=$("prog");prog.style.strokeDasharray=CIRC;
+function setProg(f){prog.style.strokeDashoffset=CIRC*(1-f)}
+function holdBegin(e){e.preventDefault();if(!S)return;if(S.armed)return;
+ if(!pinOk){showPin();return}
+ holdStart=Date.now();cancelAnimationFrame(holdT);
+ (function tick(){var f=Math.min(1,(Date.now()-holdStart)/2000);setProg(f);if(f>=1){holdT=null;doArm();return}holdT=requestAnimationFrame(tick)})()}
+function holdEnd(){if(holdT){cancelAnimationFrame(holdT);holdT=null;setProg(0)}}
+function doArm(){setProg(0);api("/api/arm?confirm=1&pin="+encodeURIComponent(window._pin||""),"POST").then(function(j){pinOk=false;window._pin="";if(!j.ok)toast(j.error||"Arm rejected",true);else{toast("⚠ MASTER ARMED");var r=$("armbtn").getBoundingClientRect();burst(r.left+r.width/2,r.top-10)}if(j.state)render(j.state)}).catch(function(){toast("No connection",true)})}
+var ab=$("armbtn");
+ab.addEventListener("pointerdown",holdBegin);ab.addEventListener("pointerup",holdEnd);ab.addEventListener("pointerleave",holdEnd);ab.addEventListener("pointercancel",holdEnd);
+ab.addEventListener("contextmenu",function(e){e.preventDefault()});
+
+$("disarm").addEventListener("click",function(){holdEnd();confirmCh=0;api("/api/disarm","POST").then(function(j){toast("Disarmed — all outputs off");if(j.state)render(j.state)}).catch(function(){toast("No connection",true)})});
+$("resetfired").addEventListener("click",function(){api("/api/reset","POST").then(function(j){toast("Fired flags cleared");if(j.state)render(j.state)}).catch(function(){toast("No connection",true)})});
+
+$("gear").addEventListener("click",function(){if(S){$("pulse").value=S.pulse_ms;$("pulseval").textContent=S.pulse_ms+" ms"}$("settings").classList.add("open")});
+$("pulse").addEventListener("input",function(){$("pulseval").textContent=this.value+" ms"});
+$("setclose").addEventListener("click",function(){$("settings").classList.remove("open")});
+$("setsave").addEventListener("click",function(){api("/api/config?pulse="+$("pulse").value,"POST").then(function(j){$("settings").classList.remove("open");toast(j.ok?"Pulse set to "+j.state.pulse_ms+" ms":(j.error||"Failed"),!j.ok);if(j.state)render(j.state)}).catch(function(){toast("No connection",true)})});
+$("settings").addEventListener("click",function(e){if(e.target===this)this.classList.remove("open")});
+})();
+</script>
+</body>
+</html>
