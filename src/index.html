@@ -207,7 +207,8 @@ function render(s){
  $("armbtn").firstChild.nodeValue=armed?"ARMED":"ARM";
  $("armhint").textContent=armed?"MASTER RELAY ON":"HOLD 2 s";
  if(armed){var left=s.disarm_in_s;$("countdown").innerHTML='Auto-disarm in <b>'+Math.floor(left/60)+':'+("0"+(left%60)).slice(-2)+'</b> · link timeout '+s.hb_timeout_s+' s'}
- else{$("countdown").textContent="Master relay open · all channels locked";pinOk=false}
+ else{$("countdown").textContent="Master relay open · all channels locked";if(window._wasArmed)pinOk=false}
+ window._wasArmed=armed;
  // signal
  var bars=$("bars").children, n, cls="";
  if(s.sta_connected){var r=s.rssi;n=r>=-55?5:r>=-65?4:r>=-72?3:r>=-80?2:1;$("sigmain").textContent=r+" dBm";$("sigsub").textContent=s.ssid+" · "+s.sta_ip;$("mode").textContent="STA + AP";$("mode").className="pill sta"}
