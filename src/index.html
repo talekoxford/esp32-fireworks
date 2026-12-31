@@ -131,7 +131,7 @@ input[type=range]{width:100%;accent-color:#ffc857}
   <div class="armwrap">
    <svg viewBox="0 0 190 190"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff3b4e"/></linearGradient></defs>
     <circle class="track" cx="95" cy="95" r="86"/><circle class="prog" id="prog" cx="95" cy="95" r="86"/></svg>
-   <button class="armbtn" id="armbtn">ARM<small id="armhint">HOLD 2 s</small></button>
+   <button class="armbtn" id="armbtn">ARM<small id="armhint">TAP</small></button>
   </div>
   <div class="countdown" id="countdown">Master relay open · all channels locked</div>
   <button class="disarm" id="disarm">■ DISARM</button>
@@ -144,7 +144,7 @@ input[type=range]{width:100%;accent-color:#ffc857}
 </div>
 
 <div class="sheet" id="pin"><div class="panel pinpanel">
- <h3>Enter ARM PIN</h3><p>Master relay closes only after the PIN and a 2-second hold.</p>
+ <h3>Enter ARM PIN</h3><p>Master relay closes as soon as the correct PIN is entered.</p>
  <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
  <div class="keys" id="keys">
   <button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button>
@@ -205,7 +205,7 @@ function render(s){
  $("master").className="card master"+(armed?" armed":"");
  $("chiptext").textContent=armed?(s.firing?"ARMED · FIRING CH "+s.firing:"ARMED · MASTER CLOSED"):"DISARMED · SAFE";
  $("armbtn").firstChild.nodeValue=armed?"ARMED":"ARM";
- $("armhint").textContent=armed?"MASTER RELAY ON":"HOLD 2 s";
+ $("armhint").textContent=armed?"MASTER RELAY ON":"TAP";
  if(armed){var left=s.disarm_in_s;$("countdown").innerHTML='Auto-disarm in <b>'+Math.floor(left/60)+':'+("0"+(left%60)).slice(-2)+'</b> · link timeout '+s.hb_timeout_s+' s'}
  else{$("countdown").textContent="Master relay open · all channels locked";if(window._wasArmed)pinOk=false}
  window._wasArmed=armed;
@@ -253,7 +253,7 @@ $("keys").addEventListener("click",function(e){var b=e.target.closest("button");
  if(k=="cancel"){$("pin").classList.remove("open");return}
  if(k=="del"){pin=pin.slice(0,-1);drawDots();return}
  if(pin.length<4){pin+=k;drawDots()}
- if(pin.length==4){var p=pin;api("/api/pin?pin="+encodeURIComponent(p),"POST").then(function(j){if(j.ok){pinOk=true;window._pin=p;$("pin").classList.remove("open");toast("PIN accepted — hold ARM for 2 s")}
+ if(pin.length==4){var p=pin;api("/api/arm?confirm=1&pin="+encodeURIComponent(p),"POST").then(function(j){if(j.ok){$("pin").classList.remove("open");toast("⚠ MASTER ARMED");var r=$("armbtn").getBoundingClientRect();burst(r.left+r.width/2,r.top-10);if(j.state)render(j.state)}
   else{var d=$("dots");d.classList.add("bad");setTimeout(function(){d.classList.remove("bad");pin="";drawDots()},400);toast("Wrong PIN",true)}}).catch(function(){toast("No connection",true)})}
 });
 
@@ -261,9 +261,7 @@ $("keys").addEventListener("click",function(e){var b=e.target.closest("button");
 var prog=$("prog");prog.style.strokeDasharray=CIRC;
 function setProg(f){prog.style.strokeDashoffset=CIRC*(1-f)}
 function holdBegin(e){e.preventDefault();if(!S)return;if(S.armed)return;
- if(!pinOk){showPin();return}
- holdStart=Date.now();cancelAnimationFrame(holdT);
- (function tick(){var f=Math.min(1,(Date.now()-holdStart)/2000);setProg(f);if(f>=1){holdT=null;doArm();return}holdT=requestAnimationFrame(tick)})()}
+ showPin()}
 function holdEnd(){if(holdT){cancelAnimationFrame(holdT);holdT=null;setProg(0)}}
 function doArm(){setProg(0);api("/api/arm?confirm=1&pin="+encodeURIComponent(window._pin||""),"POST").then(function(j){pinOk=false;window._pin="";if(!j.ok)toast(j.error||"Arm rejected",true);else{toast("⚠ MASTER ARMED");var r=$("armbtn").getBoundingClientRect();burst(r.left+r.width/2,r.top-10)}if(j.state)render(j.state)}).catch(function(){toast("No connection",true)})}
 var ab=$("armbtn");
