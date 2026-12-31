@@ -233,7 +233,7 @@ void setup() {
   WiFi.persistent(false);
   WiFi.mode(WIFI_AP_STA);
   WiFi.setHostname(HOSTNAME);
-  WiFi.softAP(AP_SSID, AP_PASS);
+  WiFi.softAP(AP_SSID, AP_PASS, 1);
   if (strlen(staSsid) > 0) {
     WiFi.begin(staSsid, staPass);
     lastStaAttempt = millis();
@@ -288,7 +288,18 @@ void loop() {
     staConnected = sta;
     if (sta) Serial.printf("STA connected: %s\n", WiFi.localIP().toString().c_str());
   }
-  if (!sta && strlen(staSsid) > 0 && now - lastStaAttempt > 20000) {
+  // Field mode: if home Wi-Fi isn't found within 15 s of boot, drop STA for good so
+  // its channel scans can't knock phones off the Fireworks-Ctrl AP.
+  static bool staGaveUp = false;
+  static bool staEverUp = false;
+  if (sta) staEverUp = true;
+  if (!sta && !staGaveUp && !staEverUp && strlen(staSsid) > 0 && now > 15000) {
+    staGaveUp = true;
+    WiFi.disconnect(true);
+    WiFi.mode(WIFI_AP);
+    Serial.println("Home Wi-Fi not found: AP-only field mode");
+  }
+  if (!sta && !staGaveUp && staEverUp && WiFi.softAPgetStationNum() == 0 && now - lastStaAttempt > 20000) {
     lastStaAttempt = now;
     WiFi.disconnect();
     WiFi.begin(staSsid, staPass);
