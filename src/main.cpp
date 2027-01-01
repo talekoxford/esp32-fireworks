@@ -46,23 +46,22 @@ Preferences prefs;
 
 static bool armed = false;
 static bool fired[NUM_CH] = {false};
-static int firingCh = -1;           // 0-based, -1 = none
-static uint32_t fireStart = 0;
+static bool channelOn[NUM_CH] = {false};
+static uint32_t fireStart[NUM_CH] = {0};
+static uint32_t fireDuration[NUM_CH] = {0};
 static uint32_t pulseMs = PULSE_DEFAULT_MS;
 static uint32_t lastActivity = 0;
 static uint32_t lastHeartbeat = 0;
-static bool staConnected = false;
-static uint32_t lastStaAttempt = 0;
-static char staSsid[33] = {0};
-static char staPass[65] = {0};
 
 static inline void writeRelay(uint8_t pin, bool on) {
   gpio_set_level((gpio_num_t)pin, on ? LEVEL_ON : LEVEL_OFF);
 }
 
 static void allChannelsOff() {
-  for (int i = 0; i < NUM_CH; i++) writeRelay(CH_PINS[i], false);
-  firingCh = -1;
+  for (int i = 0; i < NUM_CH; i++) {
+    writeRelay(CH_PINS[i], false);
+    channelOn[i] = false;
+  }
 }
 
 static void disarm(const char* why) {
@@ -86,18 +85,20 @@ static void outputsInitEarly() {
   gpio_set_level((gpio_num_t)MASTER_PIN, LEVEL_OFF);
 }
 
-static String jsonEscape(const char* s) {
-  String o;
-  for (; *s; s++) { if (*s == '"' || *s == '\\') o += '\\'; o += *s; }
-  return o;
-}
-
 static String stateJson() {
   uint32_t now = millis();
   String j = "{";
   j += "\"armed\":" + String(armed ? "true" : "false");
   j += ",\"master\":" + String(armed ? "true" : "false");
-  j += ",\"firing\":" + String(firingCh >= 0 ? firingCh + 1 : 0);
+  j += ",\"firing\":[";
+  bool first = true;
+  for (int i = 0; i < NUM_CH; i++) {
+    if (!channelOn[i]) continue;
+    if (!first) j += ",";
+    j += String(i + 1);           // 1-based active channel numbers
+    first = false;
+  }
+  j += "]";
   j += ",\"pulse_ms\":" + String(pulseMs);
   uint32_t left = 0;
   if (armed) {
@@ -109,14 +110,11 @@ static String stateJson() {
   j += ",\"channels\":[";
   for (int i = 0; i < NUM_CH; i++) {
     if (i) j += ",";
-    j += "{\"n\":" + String(i + 1) + ",\"gpio\":" + String(CH_PINS[i]) + ",\"on\":" + String(firingCh == i ? "true" : "false") + ",\"fired\":" + String(fired[i] ? "true" : "false") + "}";
+    j += "{\"n\":" + String(i + 1) + ",\"gpio\":" + String(CH_PINS[i]) + ",\"on\":" + String(channelOn[i] ? "true" : "false") + ",\"fired\":" + String(fired[i] ? "true" : "false") + "}";
   }
   j += "]";
-  bool sta = WiFi.status() == WL_CONNECTED;
-  j += ",\"sta_connected\":" + String(sta ? "true" : "false");
-  j += ",\"rssi\":" + String(sta ? WiFi.RSSI() : 0);
-  j += ",\"ssid\":\"" + jsonEscape(staSsid) + "\"";
-  j += ",\"sta_ip\":\"" + (sta ? WiFi.localIP().toString() : String("")) + "\"";
+  // AP-only controller; retained fields report that there is no station connection.
+  j += ",\"sta_connected\":false,\"rssi\":0,\"ssid\":\"\",\"sta_ip\":\"\"";
   j += ",\"ap_clients\":" + String(WiFi.softAPgetStationNum());
   j += ",\"ap_ip\":\"" + WiFi.softAPIP().toString() + "\"";
   j += ",\"uptime_s\":" + String(now / 1000);
@@ -172,13 +170,14 @@ static void handleFire() {
   int ch = server.arg("ch").toInt();
   if (ch < 1 || ch > NUM_CH) { sendJson(400, false, "ch must be 1-10"); return; }
   if (!armed) { sendJson(403, false, "Disarmed: fire rejected"); return; }
-  if (firingCh >= 0) { sendJson(409, false, "Another channel is firing"); return; }
   if (fired[ch - 1] && !argIs("confirm", "1")) { sendJson(409, false, "Channel already fired: confirm required"); return; }
-  firingCh = ch - 1;
-  fireStart = millis();
-  writeRelay(CH_PINS[firingCh], true);
-  fired[firingCh] = true;
-  lastActivity = fireStart;
+  int i = ch - 1;
+  fireStart[i] = millis();
+  fireDuration[i] = pulseMs;
+  channelOn[i] = true;
+  writeRelay(CH_PINS[i], true);
+  fired[i] = true;
+  lastActivity = fireStart[i];
   Serial.printf("FIRE ch %d for %u ms\n", ch, pulseMs);
   sendJson(200, true, nullptr);
 }
@@ -207,20 +206,8 @@ static void handleRoot() {
   server.send_P(200, "text/html", INDEX_HTML);
 }
 
-static void loadStaCreds() {
+static void loadPulse() {
   prefs.begin("fw", false);
-  String s = prefs.getString("ssid", "");
-  String p = prefs.getString("pass", "");
-#ifdef WIFI_SSID_BUILD
-  if (s.length() == 0 && strlen(WIFI_SSID_BUILD) > 0) {
-    s = WIFI_SSID_BUILD;
-    p = WIFI_PASS_BUILD;
-    prefs.putString("ssid", s);
-    prefs.putString("pass", p);
-  }
-#endif
-  strlcpy(staSsid, s.c_str(), sizeof(staSsid));
-  strlcpy(staPass, p.c_str(), sizeof(staPass));
   pulseMs = prefs.getUInt("pulse", PULSE_DEFAULT_MS);
   if (pulseMs < PULSE_MIN_MS || pulseMs > PULSE_MAX_MS) pulseMs = PULSE_DEFAULT_MS;
 }
@@ -228,16 +215,13 @@ static void loadStaCreds() {
 void setup() {
   outputsInitEarly();
   Serial.begin(115200);
-  loadStaCreds();
+  loadPulse();
 
   WiFi.persistent(false);
-  WiFi.mode(WIFI_AP_STA);
+  WiFi.mode(WIFI_AP);
   WiFi.setHostname(HOSTNAME);
   WiFi.softAP(AP_SSID, AP_PASS, 1);
-  if (strlen(staSsid) > 0) {
-    WiFi.begin(staSsid, staPass);
-    lastStaAttempt = millis();
-  }
+  // AP only: never joins any other Wi-Fi network.
 
   MDNS.begin(HOSTNAME);
   MDNS.addService("http", "tcp", 80);
@@ -263,46 +247,26 @@ void setup() {
     server.send(302, "text/plain", "");
   });
   server.begin();
+  Serial.printf("AP only: %s at %s, channel %d\n", AP_SSID, WiFi.softAPIP().toString().c_str(), WiFi.channel());
   Serial.println("Fireworks controller ready (DISARMED)");
 }
 
 void loop() {
   uint32_t now = millis();
 
-  // Pulse auto-off
-  if (firingCh >= 0 && now - fireStart >= pulseMs) {
-    writeRelay(CH_PINS[firingCh], false);
-    Serial.printf("ch %d off\n", firingCh + 1);
-    firingCh = -1;
+  // Independent pulse auto-off for each channel
+  for (int i = 0; i < NUM_CH; i++) {
+    if (channelOn[i] && now - fireStart[i] >= fireDuration[i]) {
+      writeRelay(CH_PINS[i], false);
+      channelOn[i] = false;
+      Serial.printf("ch %d off\n", i + 1);
+    }
   }
 
   // Safety timeouts
   if (armed) {
     if (now - lastHeartbeat >= HEARTBEAT_TIMEOUT_MS) disarm("client heartbeat lost");
     else if (now - lastActivity >= AUTO_DISARM_MS) disarm("idle timeout");
-  }
-
-  // STA reconnect
-  bool sta = WiFi.status() == WL_CONNECTED;
-  if (sta != staConnected) {
-    staConnected = sta;
-    if (sta) Serial.printf("STA connected: %s\n", WiFi.localIP().toString().c_str());
-  }
-  // Field mode: if home Wi-Fi isn't found within 15 s of boot, drop STA for good so
-  // its channel scans can't knock phones off the Fireworks-Ctrl AP.
-  static bool staGaveUp = false;
-  static bool staEverUp = false;
-  if (sta) staEverUp = true;
-  if (!sta && !staGaveUp && !staEverUp && strlen(staSsid) > 0 && now > 15000) {
-    staGaveUp = true;
-    WiFi.disconnect(true);
-    WiFi.mode(WIFI_AP);
-    Serial.println("Home Wi-Fi not found: AP-only field mode");
-  }
-  if (!sta && !staGaveUp && staEverUp && WiFi.softAPgetStationNum() == 0 && now - lastStaAttempt > 20000) {
-    lastStaAttempt = now;
-    WiFi.disconnect();
-    WiFi.begin(staSsid, staPass);
   }
 
   ArduinoOTA.handle();

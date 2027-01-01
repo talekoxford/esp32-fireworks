@@ -4,9 +4,9 @@ port = int(sys.argv[2])
 html = open("/workspace/esp32-fireworks/src/index.html","rb").read()
 fired = {2, 5} if armed else set()
 def state():
-    return {"armed": armed, "master": armed, "firing": 0, "pulse_ms": 1500, "disarm_in_s": 272 if armed else 0, "hb_timeout_s": 10,
+    return {"armed": armed, "master": armed, "firing": [], "pulse_ms": 1500, "disarm_in_s": 272 if armed else 0, "hb_timeout_s": 10,
       "channels": [{"n": i+1, "gpio": [16,17,18,19,21,22,23,25,27,32][i], "on": False, "fired": (i+1) in fired} for i in range(10)],
-      "sta_connected": True, "rssi": -58, "ssid": "BlueBear", "sta_ip": "192.168.0.215", "ap_clients": 1, "ap_ip": "192.168.4.1",
+      "sta_connected": False, "rssi": 0, "ssid": "", "sta_ip": "", "ap_clients": 1, "ap_ip": "192.168.4.1",
       "uptime_s": 4985, "active_low": True, "fw": "1.0.0"}
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass

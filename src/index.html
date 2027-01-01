@@ -203,7 +203,7 @@ function render(s){
  S=s;
  var armed=!!s.armed;
  $("master").className="card master"+(armed?" armed":"");
- $("chiptext").textContent=armed?(s.firing?"ARMED · FIRING CH "+s.firing:"ARMED · MASTER CLOSED"):"DISARMED · SAFE";
+ $("chiptext").textContent=armed?(Array.isArray(s.firing)&&s.firing.length?"ARMED · FIRING CH "+s.firing.join(", "):"ARMED · MASTER CLOSED"):"DISARMED · SAFE";
  $("armbtn").firstChild.nodeValue=armed?"ARMED":"ARM";
  $("armhint").textContent=armed?"MASTER RELAY ON":"TAP";
  if(armed){var left=s.disarm_in_s;$("countdown").innerHTML='Auto-disarm in <b>'+Math.floor(left/60)+':'+("0"+(left%60)).slice(-2)+'</b> · link timeout '+s.hb_timeout_s+' s'}
@@ -211,8 +211,7 @@ function render(s){
  window._wasArmed=armed;
  // signal
  var bars=$("bars").children, n, cls="";
- if(s.sta_connected){var r=s.rssi;n=r>=-55?5:r>=-65?4:r>=-72?3:r>=-80?2:1;$("sigmain").textContent=r+" dBm";$("sigsub").textContent=s.ssid+" · "+s.sta_ip;$("mode").textContent="STA + AP";$("mode").className="pill sta"}
- else{n=Math.min(5,s.ap_clients);$("sigmain").textContent=s.ap_clients+" AP client"+(s.ap_clients==1?"":"s");$("sigsub").textContent="Fireworks-Ctrl · 192.168.4.1";$("mode").textContent="AP ONLY";$("mode").className="pill ap"}
+  n=Math.min(5,s.ap_clients);$("sigmain").textContent=s.ap_clients+" AP client"+(s.ap_clients==1?"":"s");$("sigsub").textContent="Fireworks-Ctrl · 192.168.4.1";$("mode").textContent="AP ONLY";$("mode").className="pill ap";
  cls=n>=4?"":n>=2?"mid":"low";$("bars").className="bars "+cls;
  for(var i=0;i<5;i++)bars[i].className=i<n?"on":"";
  $("up").textContent=fmtUp(s.uptime_s);
@@ -228,7 +227,7 @@ function render(s){
  }
  lastFiredMask=s.channels.reduce(function(m,ch,i){return m|(ch.fired?(1<<(i+1)):0)},0);
  if(document.activeElement!==$("pulse") && !$("settings").classList.contains("open")){$("pulse").value=s.pulse_ms;$("pulseval").textContent=s.pulse_ms+" ms"}
- $("foot").textContent="fw "+s.fw+" · pulse "+s.pulse_ms+" ms · "+(s.sta_connected?"fireworks.local · "+s.sta_ip:"Fireworks-Ctrl · 192.168.4.1");
+ $("foot").textContent="fw "+s.fw+" · pulse "+s.pulse_ms+" ms · "+"Fireworks-Ctrl · 192.168.4.1";
 }
 
 function poll(){api("/api/state").then(function(s){fails=0;online=true;$("offline").style.display="none";render(s)}).catch(function(){fails++;if(fails>=3){online=false;$("offline").style.display="block"}}).then(function(){setTimeout(poll,500)})}
@@ -236,7 +235,6 @@ poll();
 
 function fire(n,el){
  if(!S||!S.armed){toast("Disarmed — arm the master first",true);return}
- if(S.firing){toast("Channel "+S.firing+" is still firing",true);return}
  var ch=S.channels[n-1], q="/api/fire?ch="+n;
  if(ch.fired){
   if(confirmCh!=n){confirmCh=n;clearTimeout(confirmT);confirmT=setTimeout(function(){confirmCh=0;if(S)render(S)},3000);render(S);toast("CH "+n+" already fired — tap again to confirm");return}
