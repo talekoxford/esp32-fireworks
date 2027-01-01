@@ -1,6 +1,6 @@
 # ESP32 Fireworks Igniter Controller
 
-Web app served by an ESP32 DevKit V1 (classic ESP32-WROOM-32). **10 channel relays** fire 10 igniters, and a **master relay** in series acts as the safety switch: no igniter gets current unless the master is closed.
+Web app served by an ESP32 DevKit V1 (classic ESP32-WROOM-32). **8 channel relays** fire 8 igniters, and a **master relay** in series acts as the safety switch: no igniter gets current unless the master is closed.
 
 Join the controller's own hotspot and open the UI at **http://192.168.4.1** (or **http://fireworks.local**).
 
@@ -22,9 +22,9 @@ Arming requires the 4-digit PIN **`2027`** (`#define ARM_PIN` in `src/main.cpp`)
 | CH6 | 22 |
 | CH7 | 23 |
 | CH8 | 25 |
-| CH9 | 27 |
-| CH10 | 32 |
 | MASTER | 26 |
+
+GPIO 27 and GPIO 32 are unused and remain inputs.
 
 Every output is driven to its OFF level as the first thing in `setup()`, before Wi-Fi starts.
 

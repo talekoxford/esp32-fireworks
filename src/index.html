@@ -37,28 +37,24 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
 .pill{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.8px;border:1px solid var(--line)}
 .pill.sta{color:var(--green);border-color:rgba(61,255,168,.4)}
 .pill.ap{color:var(--cyan);border-color:rgba(79,216,255,.4)}
-.master{position:relative;padding:12px 16px 12px;text-align:center;overflow:hidden;transition:box-shadow .4s,border-color .4s}
-.master.armed{border-color:rgba(255,59,78,.6);box-shadow:0 0 0 1px rgba(255,59,78,.35),0 0 50px rgba(255,40,70,.35),inset 0 0 40px rgba(255,40,70,.12);animation:armedglow 1.6s ease-in-out infinite}
-@keyframes armedglow{0%,100%{box-shadow:0 0 0 1px rgba(255,59,78,.35),0 0 40px rgba(255,40,70,.3),inset 0 0 40px rgba(255,40,70,.1)}50%{box-shadow:0 0 0 1px rgba(255,59,78,.6),0 0 70px rgba(255,40,70,.55),inset 0 0 50px rgba(255,40,70,.2)}}
-.statechip{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:1.6px;background:rgba(61,255,168,.1);color:var(--green);border:1px solid rgba(61,255,168,.35)}
-.statechip .dot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.master{position:relative;padding:10px 12px;overflow:hidden;transition:box-shadow .4s,border-color .4s}
+.master.armed{border-color:rgba(255,59,78,.6);box-shadow:0 0 0 1px rgba(255,59,78,.35),0 0 30px rgba(255,40,70,.35),inset 0 0 24px rgba(255,40,70,.12);animation:armedglow 1.6s ease-in-out infinite}
+@keyframes armedglow{0%,100%{box-shadow:0 0 0 1px rgba(255,59,78,.35),0 0 24px rgba(255,40,70,.3),inset 0 0 24px rgba(255,40,70,.1)}50%{box-shadow:0 0 0 1px rgba(255,59,78,.6),0 0 40px rgba(255,40,70,.55),inset 0 0 30px rgba(255,40,70,.2)}}
+.masterinfo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 8px;margin-bottom:8px}
+.statechip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:800;letter-spacing:.7px;background:rgba(61,255,168,.1);color:var(--green);border:1px solid rgba(61,255,168,.35)}
+.statechip .dot{flex:none;width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
 .master.armed .statechip{background:rgba(255,59,78,.15);color:#ff6b7a;border-color:rgba(255,59,78,.55)}
 .master.armed .statechip .dot{animation:blink .8s steps(2) infinite}
 @keyframes blink{50%{opacity:.25}}
-.armwrap{position:relative;width:150px;height:150px;margin:8px auto 4px}
-.armwrap svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.armwrap .track{fill:none;stroke:rgba(255,255,255,.08);stroke-width:8}
-.armwrap .prog{fill:none;stroke:url(#pg);stroke-width:8;stroke-linecap:round;stroke-dasharray:540.4;stroke-dashoffset:540.4;transition:stroke-dashoffset .1s linear}
-.armbtn{position:absolute;inset:13px;border-radius:50%;border:none;color:#fff;font-weight:900;letter-spacing:1.5px;font-size:20px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;
- background:radial-gradient(circle at 35% 30%,#4a5296,#232858 55%,#14173a);box-shadow:inset 0 -8px 18px rgba(0,0,0,.45),inset 0 4px 10px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.5);transition:transform .1s,background .3s}
-.armbtn small{display:block;font-size:10.5px;letter-spacing:1.2px;font-weight:700;opacity:.75;margin-top:4px}
-.armbtn:active{transform:scale(.97)}
-.master.armed .armbtn{background:radial-gradient(circle at 35% 30%,#ff7a86,#e01e3c 55%,#7a0a22);box-shadow:inset 0 -8px 18px rgba(0,0,0,.35),inset 0 4px 10px rgba(255,255,255,.25),0 0 40px rgba(255,40,70,.75)}
-.countdown{color:var(--dim);font-size:12.5px;min-height:18px}
+.armwrap{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.armbtn,.disarm{margin:0;width:100%;height:42px;padding:4px 8px;border:none;border-radius:12px;color:#fff;font-weight:900;letter-spacing:1px;font-size:14px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 6px}
+.armbtn{background:linear-gradient(180deg,#4a5296,#232858);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:transform .1s,background .3s}
+.armbtn small{font-size:9px;letter-spacing:.5px;font-weight:700;opacity:.75}
+.armbtn:active,.disarm:active{transform:scale(.97)}
+.master.armed .armbtn{background:linear-gradient(180deg,#f04b5b,#a91230);box-shadow:0 0 16px rgba(255,40,70,.6)}
+.countdown{color:var(--dim);font-size:11.5px;min-height:18px;display:flex;align-items:center}
 .countdown b{color:var(--gold);font-variant-numeric:tabular-nums}
-.disarm{margin-top:10px;width:100%;padding:14px;border-radius:16px;border:none;font-size:20px;font-weight:900;letter-spacing:3px;color:#fff;cursor:pointer;
- background:linear-gradient(180deg,#ff4d5e,#c1121f);box-shadow:0 6px 0 #7a0a14,0 12px 26px rgba(193,18,31,.45);transition:transform .08s,box-shadow .08s}
-.disarm:active{transform:translateY(4px);box-shadow:0 2px 0 #7a0a14,0 6px 14px rgba(193,18,31,.45)}
+.disarm{background:linear-gradient(180deg,#ff4d5e,#c1121f);box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
 .sect{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 8px}
 .sect h2{font-size:12px;letter-spacing:2px;color:var(--dim);margin:0;text-transform:uppercase}
 .sect button{background:none;border:1px solid var(--line);color:var(--dim);border-radius:99px;padding:5px 11px;font-size:11.5px;font-weight:700}
@@ -127,14 +123,14 @@ input[type=range]{width:100%;accent-color:#ffc857}
  </div>
 
  <div class="card master" id="master">
-  <div class="statechip" id="chip"><span class="dot"></span><span id="chiptext">DISARMED · SAFE</span></div>
-  <div class="armwrap">
-   <svg viewBox="0 0 190 190"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff3b4e"/></linearGradient></defs>
-    <circle class="track" cx="95" cy="95" r="86"/><circle class="prog" id="prog" cx="95" cy="95" r="86"/></svg>
-   <button class="armbtn" id="armbtn">ARM<small id="armhint">TAP</small></button>
+  <div class="masterinfo">
+   <div class="statechip" id="chip"><span class="dot"></span><span id="chiptext">DISARMED · SAFE</span></div>
+   <div class="countdown" id="countdown">Master relay open · all channels locked</div>
   </div>
-  <div class="countdown" id="countdown">Master relay open · all channels locked</div>
-  <button class="disarm" id="disarm">■ DISARM</button>
+  <div class="armwrap">
+   <button class="armbtn" id="armbtn">ARM<small id="armhint">TAP</small></button>
+   <button class="disarm" id="disarm">■ DISARM</button>
+  </div>
  </div>
 
  <div class="sect"><h2>Igniter Channels</h2><button id="resetfired">Reset fired</button></div>
@@ -165,9 +161,8 @@ input[type=range]{width:100%;accent-color:#ffc857}
 <script>
 (function(){
 var $=function(id){return document.getElementById(id)};
-var NCH=10, GPIO=[16,17,18,19,21,22,23,25,27,32];
+var NCH=8, GPIO=[16,17,18,19,21,22,23,25];
 var S=null, online=false, fails=0, pin="", pinOk=false, confirmCh=0, confirmT=0, holdT=null, holdStart=0, lastFiredMask=0;
-var CIRC=2*Math.PI*86;
 
 // stars
 var sc=$("stars"),sx=sc.getContext("2d"),stars=[];
@@ -255,13 +250,10 @@ $("keys").addEventListener("click",function(e){var b=e.target.closest("button");
   else{var d=$("dots");d.classList.add("bad");setTimeout(function(){d.classList.remove("bad");pin="";drawDots()},400);toast("Wrong PIN",true)}}).catch(function(){toast("No connection",true)})}
 });
 
-// hold to arm
-var prog=$("prog");prog.style.strokeDasharray=CIRC;
-function setProg(f){prog.style.strokeDashoffset=CIRC*(1-f)}
+// tap ARM to enter PIN
 function holdBegin(e){e.preventDefault();if(!S)return;if(S.armed)return;
  showPin()}
-function holdEnd(){if(holdT){cancelAnimationFrame(holdT);holdT=null;setProg(0)}}
-function doArm(){setProg(0);api("/api/arm?confirm=1&pin="+encodeURIComponent(window._pin||""),"POST").then(function(j){pinOk=false;window._pin="";if(!j.ok)toast(j.error||"Arm rejected",true);else{toast("⚠ MASTER ARMED");var r=$("armbtn").getBoundingClientRect();burst(r.left+r.width/2,r.top-10)}if(j.state)render(j.state)}).catch(function(){toast("No connection",true)})}
+function holdEnd(){}
 var ab=$("armbtn");
 ab.addEventListener("pointerdown",holdBegin);ab.addEventListener("pointerup",holdEnd);ab.addEventListener("pointerleave",holdEnd);ab.addEventListener("pointercancel",holdEnd);
 ab.addEventListener("contextmenu",function(e){e.preventDefault()});

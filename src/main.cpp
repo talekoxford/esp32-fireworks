@@ -1,5 +1,5 @@
 // Fireworks igniter controller - ESP32 DevKit V1
-// 10 channel relays + 1 master (series safety) relay, web UI served from flash.
+// 8 channel relays + 1 master (series safety) relay, web UI served from flash.
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
@@ -22,8 +22,8 @@
   #define LEVEL_OFF 0
 #endif
 
-static const int NUM_CH = 10;
-static const uint8_t CH_PINS[NUM_CH] = {16, 17, 18, 19, 21, 22, 23, 25, 27, 32};
+static const int NUM_CH = 8;
+static const uint8_t CH_PINS[NUM_CH] = {16, 17, 18, 19, 21, 22, 23, 25};
 static const uint8_t MASTER_PIN = 26;
 
 static const char* AP_SSID = "Fireworks-Ctrl";
@@ -168,7 +168,7 @@ static void handleFire() {
   lastHeartbeat = millis();
   if (!server.hasArg("ch")) { sendJson(400, false, "Missing ch"); return; }
   int ch = server.arg("ch").toInt();
-  if (ch < 1 || ch > NUM_CH) { sendJson(400, false, "ch must be 1-10"); return; }
+  if (ch < 1 || ch > NUM_CH) { sendJson(400, false, "ch must be 1-8"); return; }
   if (!armed) { sendJson(403, false, "Disarmed: fire rejected"); return; }
   if (fired[ch - 1] && !argIs("confirm", "1")) { sendJson(409, false, "Channel already fired: confirm required"); return; }
   int i = ch - 1;
